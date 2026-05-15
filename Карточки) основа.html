@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Карточки :) notex</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+body{
+  font-family:Arial,sans-serif;
+  background:radial-gradient(circle at top,#24384d 0%,#121a24 55%,#0b1016 100%);
+  min-height:100vh;
+  color:white;
+  display:flex;
+  justify-content:center;
+  padding:20px;
+}
+
+.container{
+  width:100%;
+  max-width:1100px;
+  text-align:center;
+}
+
+h1{
+  font-size:clamp(28px,4vw,54px);
+  margin-bottom:5px;
+}
+
+.version{
+  opacity:.6;
+  margin-bottom:10px;
+}
+
+.subtitle{
+  opacity:.8;
+  margin-bottom:10px;
+}
+
+.stats{
+  margin:15px 0 25px;
+  font-size:clamp(13px,2vw,18px);
+}
+
+.cards{
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:clamp(10px,3vw,35px);
+}
+
+.card{
+  width:clamp(120px,30vw,180px);
+  height:clamp(170px,40vw,260px);
+  perspective:1000px;
+  cursor:pointer;
+  animation:appear .4s ease;
+
+  transition:transform .2s ease;
+}
+
+@keyframes appear{
+  from{opacity:0;transform:translateY(30px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+.card:hover{
+  transform:translateY(-8px) scale(1.03);
+}
+
+.card:active{
+  transform:scale(0.97);
+}
+
+.card-inner{
+  width:100%;
+  height:100%;
+  position:relative;
+  transform-style:preserve-3d;
+  transition:.7s;
+}
+
+.card.flipped .card-inner{
+  transform:rotateY(180deg);
+}
+
+.card-face{
+  position:absolute;
+  width:100%;
+  height:100%;
+  border-radius:16px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  backface-visibility:hidden;
+  font-weight:bold;
+  box-shadow:0 10px 25px rgba(0,0,0,.35);
+}
+
+.card-front{
+  background:linear-gradient(135deg,#596275,#8395a7);
+  font-size:30px;
+}
+
+.card-back{
+  transform:rotateY(180deg);
+  flex-direction:column;
+  gap:8px;
+  font-size:18px;
+}
+
+.common .card-back{background:#7f8c8d;}
+.uncommon .card-back{background:#2ecc71;}
+.special .card-back{background:#3498db;}
+.rare .card-back{background:#9b59b6;}
+.exceptional .card-back{background:#e74c3c;}
+.legendary .card-back{background:#f1c40f;color:black;}
+
+.legendary .card-back{
+  animation:legendaryPulse 1.4s infinite;
+}
+
+.exceptional .card-back{
+  animation:exceptionPulse 1.6s infinite;
+}
+
+@keyframes legendaryPulse{
+  0%{box-shadow:0 0 10px #f1c40f;}
+  50%{box-shadow:0 0 35px #ffd700;}
+  100%{box-shadow:0 0 10px #f1c40f;}
+}
+
+@keyframes exceptionPulse{
+  0%{box-shadow:0 0 10px #e74c3c;}
+  50%{box-shadow:0 0 30px #ff3b3b;}
+  100%{box-shadow:0 0 10px #e74c3c;}
+}
+
+.open-btn{
+  padding:12px 26px;
+  border:none;
+  border-radius:999px;
+  background:#2ecc71;
+  color:white;
+  cursor:pointer;
+  margin-top:10px;
+}
+
+/* overlay */
+.overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.75);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index:999;
+  backdrop-filter:blur(8px);
+}
+
+.hidden{
+  display:none;
+}
+
+.epic-card{
+  width:240px;
+  height:340px;
+  border-radius:18px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  font-weight:bold;
+  animation:pop .6s ease;
+  box-shadow:0 20px 60px rgba(0,0,0,.6);
+}
+
+@keyframes pop{
+  0%{transform:scale(.3);opacity:0;}
+  70%{transform:scale(1.1);}
+  100%{transform:scale(1);}
+}
+
+.epic-legendary{
+  background:linear-gradient(135deg,#f1c40f,#ffe066);
+  color:black;
+}
+
+.epic-exceptional{
+  background:linear-gradient(135deg,#e74c3c,#ff6b6b);
+}
+
+#particles{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:1000;
+}
+
+@media(max-width:600px){
+  .cards{
+    gap:12px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>Карточки :)</h1>
+  <div class="version">версия 0.5 by notex</div>
+
+  <div class="subtitle">Выбери карту — откроются остальные, (шанс выбить 5 карт 2.2%)</div>
+
+  <div class="stats">
+    Попыток: <span id="attempts">0</span>
+    | 🏆 <span id="legendaryCount">0</span>/5
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <button class="open-btn" id="restartBtn">Ещё раз</button>
+
+</div>
+
+<div id="overlay" class="overlay hidden">
+  <div id="epicCard" class="epic-card"></div>
+</div>
+
+<canvas id="particles"></canvas>
+
+<script>
+
+/* 🔊 SOUND */
+function sound(type){
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const o=ctx.createOscillator();
+  const g=ctx.createGain();
+
+  o.connect(g);
+  g.connect(ctx.destination);
+
+  if(type==="legendary"){
+    o.frequency.value=900;
+    o.type="sawtooth";
+  }else if(type==="exceptional"){
+    o.frequency.value=600;
+    o.type="square";
+  }else if(type==="rare"){
+    o.frequency.value=450;
+    o.type="sine";
+  }else{
+    o.frequency.value=250;
+    o.type="sine";
+  }
+
+  g.gain.value=0.12;
+
+  o.start();
+  o.stop(ctx.currentTime+0.12);
+}
+
+/* DATA */
+const rewards={
+  common:{chance:55,items:["50 золота","100 золота"]},
+  uncommon:{chance:25,items:["250 золота"]},
+  special:{chance:10,items:["800 золота"]},
+  rare:{chance:5,items:["2000 золота"]},
+  exceptional:{chance:2.5,items:["4000 золота"]},
+  legendary:{chance:1.5,items:["8000 золота"]},
+};
+
+let attempts=0;
+let canPick=true;
+let legendaryCount=0;
+
+/* DOM */
+const cardsEl=document.getElementById('cards');
+const attemptsEl=document.getElementById('attempts');
+const legendaryEl=document.getElementById('legendaryCount');
+
+const overlay=document.getElementById('overlay');
+const epicCard=document.getElementById('epicCard');
+
+/* particles */
+const canvas=document.getElementById('particles');
+const ctx=canvas.getContext('2d');
+canvas.width=innerWidth;
+canvas.height=innerHeight;
+
+window.addEventListener('resize',()=>{
+  canvas.width=innerWidth;
+  canvas.height=innerHeight;
+});
+
+let particles=[];
+
+function spawnParticles(x,y){
+  for(let i=0;i<40;i++){
+    particles.push({
+      x,y,
+      vx:(Math.random()-0.5)*6,
+      vy:(Math.random()-0.5)*6,
+      life:60,
+      size:2+Math.random()*3
+    });
+  }
+}
+
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  particles.forEach((p,i)=>{
+    p.x+=p.vx;
+    p.y+=p.vy;
+    p.life--;
+
+    ctx.fillStyle='gold';
+    ctx.globalAlpha=p.life/60;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    ctx.fill();
+
+    if(p.life<=0) particles.splice(i,1);
+  });
+
+  requestAnimationFrame(animate);
+}
+animate();
+
+/* reward */
+function rand(){
+  let r=Math.random()*100;
+  let sum=0;
+
+  for(const k in rewards){
+    sum+=rewards[k].chance;
+    if(r<=sum){
+      const item=rewards[k].items[Math.floor(Math.random()*rewards[k].items.length)];
+      return {rarity:k,item};
+    }
+  }
+  return {rarity:'common',item:'50 золота'};
+}
+
+/* epic */
+function showEpic(rarity,item){
+
+  epicCard.className='epic-card';
+
+  if(rarity==='legendary') epicCard.classList.add('epic-legendary');
+  if(rarity==='exceptional') epicCard.classList.add('epic-exceptional');
+
+  epicCard.innerHTML=`
+    <div>
+      <div style="opacity:.7">ВЫБИТА КАРТА</div>
+      <div style="font-size:26px;margin-top:10px">${item}</div>
+      <div style="margin-top:10px">${rarity.toUpperCase()}</div>
+    </div>
+  `;
+
+  overlay.classList.remove('hidden');
+  setTimeout(()=>overlay.classList.add('hidden'),1500);
+}
+
+/* game */
+function createCards(){
+
+  cardsEl.innerHTML='';
+  canPick=true;
+  attempts++;
+
+  const arr=[rand(),rand(),rand()];
+
+  arr.forEach(r=>{
+
+    const card=document.createElement('div');
+    card.className=`card ${r.rarity}`;
+
+    card.innerHTML=`
+      <div class="card-inner">
+        <div class="card-face card-front">?</div>
+        <div class="card-face card-back">
+          <div>${r.item}</div>
+          <small>${r.rarity}</small>
+        </div>
+      </div>
+    `;
+
+    card.onclick=()=>{
+
+      if(!canPick) return;
+      canPick=false;
+
+      sound(r.rarity);
+
+      card.classList.add('flipped');
+
+      if(r.rarity==='legendary'){
+        legendaryCount++;
+        legendaryEl.textContent=legendaryCount;
+
+        const rect=card.getBoundingClientRect();
+        spawnParticles(rect.left+rect.width/2,rect.top+rect.height/2);
+
+        if(legendaryCount>=5){
+          setTimeout(()=>alert('🏆 ИГРА ПРОЙДЕНА!'),500);
+        }
+      }
+
+      if(r.rarity==='legendary'||r.rarity==='exceptional'){
+        showEpic(r.rarity,r.item);
+      }
+
+      attemptsEl.textContent=attempts;
+
+      setTimeout(()=>{
+        document.querySelectorAll('.card').forEach(c=>{
+          c.classList.add('flipped');
+        });
+      },600);
+    };
+
+    cardsEl.appendChild(card);
+  });
+}
+
+document.getElementById('restartBtn').onclick=createCards;
+
+createCards();
+
+</script>
+
+</body>
+</html>
